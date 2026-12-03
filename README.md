@@ -71,6 +71,16 @@ Admins work at `/admin`. The flow is **Draft → In review → Approved → Publ
 
 To grant admin rights, list emails in `ADMIN_EMAILS`, or set `users.is_admin = true` directly.
 
+## Design
+
+The palette is `#050F2A` (main colour, near-black navy), `#FF5555` (coral accent), `#F2FDFF` (page background) and `#B0CDF1` (sky blue). These are defined as theme tokens in `src/app/globals.css`.
+
+Fonts:
+- **Body:** Manrope, self-hosted via `@fontsource-variable/manrope`.
+- **Titles:** **Olline**. This is a commercial font (Rasio Studio, sold on MyFonts), so it isn't in the repo. Once you've bought a web licence, save the file as `public/fonts/olline.woff2` and titles will switch to it automatically. Until then, titles use the free geometric font Outfit, and browsers will log a harmless 404 for the missing file.
+
+On phones there's a bottom tab bar, and the quiz's Back/Next buttons stay fixed at the bottom of the screen.
+
 ## Layout
 
 ```

@@ -118,12 +118,12 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-wide text-muted">{practice ? "Practice round" : "Current quiz"}</p>
-          <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">{quiz.title}</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-coral-text">{practice ? "Practice round" : "Current quiz"}</p>
+          <h1 className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">{quiz.title}</h1>
         </div>
       </div>
       {practice && (
-        <p className="mt-3 rounded-xl bg-blue-50 px-4 py-2.5 text-sm text-brand-dark">
+        <p className="mt-3 rounded-xl bg-sky-soft px-4 py-2.5 text-sm text-navy">
           You&apos;ve already completed this quiz — this retake is for practice and won&apos;t change your streak.
         </p>
       )}
@@ -131,7 +131,7 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
       <div className="mt-6">
         <div className="flex justify-between text-sm font-semibold text-muted">
           <span>
-            Question {index + 1} of {total}
+            Question <span className="text-ink">{index + 1}</span> of {total}
           </span>
           <span>{answeredCount} answered</span>
         </div>
@@ -143,12 +143,12 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
           aria-valuemax={total}
           aria-valuenow={answeredCount}
         >
-          <div className="h-full rounded-full bg-brand transition-all duration-300" style={{ width: `${(answeredCount / total) * 100}%` }} />
+          <div className="h-full rounded-full bg-coral transition-all duration-300" style={{ width: `${(answeredCount / total) * 100}%` }} />
         </div>
       </div>
 
       <form
-        className="card mt-5"
+        className="card mt-5 !pb-0 sm:!pb-6"
         onSubmit={(e) => {
           e.preventDefault();
           if (!answers[q.id]) return;
@@ -158,7 +158,7 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
       >
         <fieldset>
           <legend className="w-full">
-            <h2 ref={headingRef} tabIndex={-1} className="text-xl font-bold leading-snug outline-none sm:text-2xl">
+            <h2 ref={headingRef} tabIndex={-1} className="text-[1.375rem] font-bold leading-snug outline-none sm:text-2xl">
               {q.prompt}
             </h2>
           </legend>
@@ -169,13 +169,13 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
                 <label
                   key={o.id}
                   className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-4 py-3 text-base font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                    selected ? "border-brand bg-blue-50" : "border-line bg-white hover:border-slate-300 hover:bg-slate-50"
+                    selected ? "border-navy bg-sky-soft shadow-sm" : "border-line bg-white hover:border-sky active:bg-sky-soft/60"
                   }`}
                 >
                   <input type="radio" name={`q-${q.id}`} value={o.id} checked={selected} onChange={() => choose(o.id)} className="sr-only" />
                   <span
                     aria-hidden
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold ${selected ? "bg-brand text-white" : "bg-slate-100 text-slate-600"}`}
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold ${selected ? "bg-navy text-white" : "bg-sky-soft text-navy"}`}
                   >
                     {LETTERS[i]}
                   </span>
@@ -204,22 +204,22 @@ export function QuizPlayer({ quiz, source, practice, signedIn }: { quiz: PublicQ
           </p>
         )}
 
-        <div className="mt-6 flex gap-3">
-          <button type="button" className="btn-ghost flex-1" onClick={() => setIndex((i) => i - 1)} disabled={index === 0}>
-            ← Back
+        <div className="sticky bottom-0 -mx-5 mt-6 flex gap-3 border-t border-line bg-white/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <button type="button" className="btn-ghost flex-1" onClick={() => setIndex((i) => i - 1)} disabled={index === 0} aria-label="Previous question">
+            ←<span className="hidden sm:inline"> Back</span>
           </button>
           {isLast ? (
-            <button type="submit" className="btn-sun flex-[2]" disabled={!attemptId || answeredCount < total || submitting}>
+            <button type="submit" className="btn-coral flex-[3] sm:flex-[2]" disabled={!attemptId || answeredCount < total || submitting}>
               {submitting ? "Scoring…" : "Submit answers"}
             </button>
           ) : (
-            <button type="submit" className="btn-primary flex-[2]" disabled={!answers[q.id] || !attemptId}>
+            <button type="submit" className="btn-primary flex-[3] sm:flex-[2]" disabled={!answers[q.id] || !attemptId}>
               Next →
             </button>
           )}
         </div>
         {isLast && answeredCount < total && (
-          <p className="mt-3 text-center text-sm text-muted">Answer every question to submit — use Back to review.</p>
+          <p className="pb-4 pt-1 text-center text-sm text-muted sm:mt-3 sm:p-0">Answer every question to submit — use Back to review.</p>
         )}
       </form>
     </div>

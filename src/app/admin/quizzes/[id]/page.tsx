@@ -83,7 +83,7 @@ export default async function AdminQuizPage({ params }: { params: Promise<{ id: 
               <ActionButton
                 action={publishQuizNow.bind(null, id)}
                 label="Publish now"
-                className="btn-sun"
+                className="btn-coral"
                 confirm="Publish immediately and notify subscribers?"
               />
               <ActionButton action={act("back_to_draft")} label="Back to draft" />

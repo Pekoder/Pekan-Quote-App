@@ -1,7 +1,7 @@
 const STYLES: Record<string, string> = {
   draft: "bg-slate-100 text-slate-700",
   in_review: "bg-amber-100 text-amber-800",
-  approved: "bg-blue-100 text-blue-800",
+  approved: "bg-sky text-navy",
   published: "bg-good-bg text-good",
   retired: "bg-slate-200 text-slate-600",
   pending: "bg-amber-100 text-amber-800",
