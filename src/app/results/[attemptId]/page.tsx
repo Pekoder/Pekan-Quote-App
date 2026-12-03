@@ -33,30 +33,30 @@ export default async function ResultsPage({ params }: { params: Promise<{ attemp
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-6 sm:py-10">
       <section className="card text-center" aria-labelledby="score-h">
-        <p className="text-sm font-semibold uppercase tracking-wide text-muted">{result.quizTitle}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-coral-text">{result.quizTitle}</p>
         <h1 id="score-h" className="sr-only">Your results</h1>
         <div
           className="mx-auto mt-4 grid h-36 w-36 place-items-center rounded-full"
-          style={{ background: `conic-gradient(var(--color-brand) ${pct * 3.6}deg, #e2e8f0 0deg)` }}
+          style={{ background: `conic-gradient(var(--color-coral) ${pct * 3.6}deg, var(--color-sky-soft) 0deg)` }}
         >
           <div className="grid h-28 w-28 place-items-center rounded-full bg-white">
             <p>
-              <span className="block text-4xl font-black">
+              <span className="block font-display text-4xl font-extrabold">
                 {result.score}/{result.total}
               </span>
               <span className="text-sm font-semibold text-muted">{pct}%</span>
             </p>
           </div>
         </div>
-        <p className="mt-4 text-xl font-bold">{verdict(pct)}</p>
+        <p className="mt-4 font-display text-xl font-bold">{verdict(pct)}</p>
         <p className="mt-1 text-muted">
           {result.score} correct · {result.total - result.score} incorrect
           {!result.isOfficial && " · practice attempt (doesn't affect your streak)"}
         </p>
-        <div className="mt-5 grid gap-2 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Link href="/" className="btn-ghost">Home</Link>
           <Link href={`/quiz/${result.quizId}?src=results`} className="btn-ghost">Practice again</Link>
-          <ShareButton text={shareText} url={`${siteUrl()}/quiz/${result.quizId}?src=share`} />
+          <ShareButton className="col-span-2 sm:col-span-1" text={shareText} url={`${siteUrl()}/quiz/${result.quizId}?src=share`} />
         </div>
       </section>
 
@@ -99,7 +99,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ attemp
                   );
                 })}
               </ul>
-              <p className="mt-3 rounded-lg bg-canvas px-3 py-2.5 text-sm leading-relaxed text-slate-700">
+              <p className="mt-3 rounded-lg bg-sky-soft px-3 py-2.5 text-sm leading-relaxed text-ink">
                 <strong>Why: </strong>
                 {q.explanation}
               </p>
@@ -110,7 +110,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ attemp
 
       <section className="card flex flex-col items-center gap-2 text-center">
         <p className="font-semibold text-muted">Next quiz in</p>
-        <Countdown target={next.toISOString()} serverNow={new Date().toISOString()} className="font-mono text-3xl font-bold tabular-nums text-brand" />
+        <Countdown target={next.toISOString()} serverNow={new Date().toISOString()} className="font-display text-3xl font-bold tabular-nums text-coral-text" />
         {!user && (
           <p className="mt-2 text-sm text-muted">
             <Link href="/signup" className="font-semibold text-brand underline">Create an account</Link> to keep your history and streak across devices.

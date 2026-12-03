@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ size: s
   const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#0b1d4a" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#050f2a" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} width={size} height={size} alt="" />
       </div>

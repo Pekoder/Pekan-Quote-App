@@ -49,9 +49,9 @@ export function NotificationPrompt({ vapidKey, placement, signedIn }: { vapidKey
   }
 
   return (
-    <section aria-labelledby={`np-${placement}`} className="rounded-2xl border border-brand/20 bg-gradient-to-br from-white to-blue-50 p-5">
+    <section aria-labelledby={`np-${placement}`} className="rounded-2xl border border-sky bg-gradient-to-br from-white to-sky-soft p-5">
       <div className="flex items-start gap-4">
-        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-sun text-xl">🔔</span>
+        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-coral text-xl">🔔</span>
         <div className="flex-1">
           <h2 id={`np-${placement}`} className="text-lg font-bold">Never miss a quiz</h2>
           {state === "needs-install" ? (

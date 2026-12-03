@@ -21,7 +21,7 @@ export default async function HistoryPage() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="text-3xl font-extrabold">Your history</h1>
       {!user && (
-        <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm text-brand-dark">
+        <p className="rounded-xl bg-sky-soft px-4 py-3 text-sm text-navy">
           You&apos;re playing as a guest — this history lives on this device only.{" "}
           <Link href="/signup?next=/history" className="font-semibold underline">Create an account</Link> to keep it everywhere.
         </p>
@@ -35,8 +35,8 @@ export default async function HistoryPage() {
           { label: "Average score", value: official.length ? `${avg}%` : "—" },
         ].map((s) => (
           <div key={s.label} className={`rounded-2xl p-4 ${s.accent ? "bg-navy text-white" : "border border-line bg-white"}`}>
-            <p className={`text-sm font-semibold ${s.accent ? "text-sun" : "text-muted"}`}>{s.label}</p>
-            <p className="mt-1 text-2xl font-black">{s.value}</p>
+            <p className={`text-sm font-semibold ${s.accent ? "text-coral" : "text-muted"}`}>{s.label}</p>
+            <p className="mt-1 font-display text-2xl font-extrabold">{s.value}</p>
           </div>
         ))}
       </section>
