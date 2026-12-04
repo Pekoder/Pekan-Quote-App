@@ -112,7 +112,7 @@ export default async function AdminQuizPage({ params }: { params: Promise<{ id: 
         <section className="card">
           <h2 className="text-lg font-bold">Release slot</h2>
           <p className="mt-1 text-sm text-muted">
-            Assign a specific two-hour slot, or leave it in the pool — unassigned approved quizzes are released oldest-first.
+            Assign a specific release slot, or leave it in the pool — unassigned approved quizzes are released oldest-first.
           </p>
           <SchedulePicker quizId={id} current={quiz.scheduled_at?.toISOString() ?? null} slots={freeSlots} />
         </section>

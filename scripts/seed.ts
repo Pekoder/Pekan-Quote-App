@@ -2,14 +2,15 @@
  * Seed the database with an admin account and the starter question bank.
  *   npm run db:seed
  * The first quiz is published into the current slot; the rest are approved and
- * form the pool the scheduler draws from every two hours. Safe to re-run.
+ * form the pool the scheduler draws from. After that, questions are sourced automatically
+ * (see src/lib/sourcing). Safe to re-run.
  */
 import { closePool, queryOne, tx } from "../src/lib/db";
 import { hashPassword } from "../src/lib/password";
 import { publishQuizTx } from "../src/lib/publisher";
 import { writeQuizContent } from "../src/lib/quizzes";
 import { slotStart } from "../src/lib/schedule";
-import { SEED_QUIZZES } from "./seed-data";
+import { SEED_QUIZZES } from "../src/lib/sourcing/bank";
 import { migrate } from "./migrate";
 
 async function main() {
@@ -39,8 +40,8 @@ async function main() {
   for (const [i, sq] of SEED_QUIZZES.entries()) {
     await tx(async (c) => {
       const { rows } = await c.query<{ id: string }>(
-        `INSERT INTO quizzes (title, status, approved_at, created_by, reviewed_by)
-         VALUES ($1, 'approved', now() + make_interval(secs => $2), $3, $3) RETURNING id`,
+        `INSERT INTO quizzes (title, status, approved_at, created_by, reviewed_by, source)
+         VALUES ($1, 'approved', now() + make_interval(secs => $2), $3, $3, 'bank') RETURNING id`,
         [sq.title, i, adminId],
       );
       const quizId = rows[0].id;

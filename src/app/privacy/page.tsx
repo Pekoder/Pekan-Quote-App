@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <h2>Notifications</h2>
       <p>
         Alerts are strictly opt-in. We explain what they are before your browser asks for permission and won&apos;t keep asking if you say no.
-        You can turn alerts off at any time in Settings or in your browser. We send at most one alert per new quiz (up to every two hours).
+        You can turn alerts off at any time in Settings or in your browser. We send at most one alert per new quiz (one per release).
       </p>
 
       <h2>Analytics</h2>

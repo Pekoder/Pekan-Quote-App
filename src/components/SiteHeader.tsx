@@ -14,6 +14,7 @@ export async function SiteHeader() {
           </span>
         </Link>
         <nav aria-label="Main" className="flex shrink-0 items-center gap-1 text-sm font-semibold sm:gap-2">
+          <Link href="/catch-up" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:inline-block">Catch up</Link>
           <Link href="/quizzes" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:inline-block">Archive</Link>
           <Link href="/history" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:inline-block">History</Link>
           {user?.isAdmin && <Link href="/admin" className="rounded-lg px-2.5 py-2 hover:bg-white/10 sm:px-3">Admin</Link>}

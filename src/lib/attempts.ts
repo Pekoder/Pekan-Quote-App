@@ -26,7 +26,7 @@ interface AttemptRow {
   source: string | null;
 }
 
-function ownerClause(player: Player, alias = "a", startParam = 1): { sql: string; params: unknown[] } {
+export function ownerClause(player: Player, alias = "a", startParam = 1): { sql: string; params: unknown[] } {
   if (player.userId) return { sql: `${alias}.user_id = $${startParam}`, params: [player.userId] };
   if (player.guestId) return { sql: `(${alias}.user_id IS NULL AND ${alias}.guest_id = $${startParam})`, params: [player.guestId] };
   return { sql: "false", params: [] };
