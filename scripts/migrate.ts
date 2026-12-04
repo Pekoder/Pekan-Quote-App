@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { closePool, pool } from "../src/lib/db";
+import { ensureRuntimeSchema } from "../src/lib/schema";
 
 export async function migrate() {
   const dir = join(process.cwd(), "db", "migrations");
@@ -27,6 +28,7 @@ export async function migrate() {
     await client.query("SELECT pg_advisory_unlock(727272)").catch(() => {});
     client.release();
   }
+  await ensureRuntimeSchema(true);
 }
 
 if (process.argv[1]?.endsWith("migrate.ts")) {

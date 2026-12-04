@@ -116,7 +116,7 @@ export async function scheduleQuiz(quizId: string, slotIso: string | null): Prom
       await c.query("UPDATE release_slots SET quiz_id = NULL WHERE quiz_id = $1 AND status = 'pending'", [quizId]);
       if (slotIso) {
         const at = new Date(slotIso);
-        if (Number.isNaN(at.getTime()) || !isSlotBoundary(at)) throw new Error("Pick a valid two-hour release slot.");
+        if (Number.isNaN(at.getTime()) || !isSlotBoundary(at)) throw new Error("Pick a valid release slot.");
         if (at.getTime() <= Date.now()) throw new Error("That slot has already started.");
         const res = await c.query(
           `INSERT INTO release_slots (scheduled_at, quiz_id) VALUES ($1, $2)
@@ -158,7 +158,7 @@ export async function deleteDraft(quizId: string): Promise<ActionResult> {
 export async function runSchedulerNow(): Promise<ActionResult> {
   await requireAdmin();
   try {
-    const { tick, push } = await runJobs();
+    const { tick, push, supply } = await runJobs();
     revalidatePath("/", "layout");
     const tickMsg = {
       published: "Published the current slot's quiz.",
@@ -166,7 +166,15 @@ export async function runSchedulerNow(): Promise<ActionResult> {
       busy: "Another worker is publishing right now.",
       no_quiz: "No approved quiz available for the current slot.",
     }[tick.status];
-    return { ok: `${tickMsg} Push: ${push.sent} sent, ${push.retry} retrying, ${push.failed} failed, ${push.expired} expired.` };
+    const supplyMsg =
+      supply.status === "created"
+        ? ` Added a new ${supply.source === "opentdb" ? "Open Trivia DB" : supply.source === "bank" ? "question-bank" : "encore"} quiz to the pool.`
+        : supply.status === "waiting"
+          ? ` Auto-supply: ${supply.reason}.`
+          : supply.status === "error"
+            ? ` Auto-supply failed: ${supply.error}.`
+            : "";
+    return { ok: `${tickMsg} Push: ${push.sent} sent, ${push.retry} retrying, ${push.failed} failed, ${push.expired} expired.${supplyMsg}` };
   } catch (err) {
     return { error: (err as Error).message };
   }

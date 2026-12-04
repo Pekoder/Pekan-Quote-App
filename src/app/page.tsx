@@ -3,6 +3,8 @@ import { Countdown } from "@/components/Countdown";
 import { LocalTime } from "@/components/LocalTime";
 import { NotificationPrompt } from "@/components/NotificationPrompt";
 import { officialAttemptFor } from "@/lib/attempts";
+import { listMissedQuizzes } from "@/lib/catchup";
+import { intervalLabel } from "@/lib/config";
 import { getCurrentUser, getGuestId } from "@/lib/auth";
 import { getCurrentQuiz, listPublished } from "@/lib/quizzes";
 import { vapidPublicKey } from "@/lib/push";
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const [{ deleted }, user, quiz, recent] = await Promise.all([searchParams, getCurrentUser(), getCurrentQuiz(), listPublished(4)]);
   const player = { userId: user?.id ?? null, guestId: user ? null : await getGuestId() };
-  const done = quiz ? await officialAttemptFor(player, quiz.id) : null;
+  const [done, missed] = await Promise.all([quiz ? officialAttemptFor(player, quiz.id) : null, listMissedQuizzes(player)]);
   const next = nextSlot();
   const now = new Date();
   const earlier = recent.filter((q) => q.id !== quiz?.id).slice(0, 3);
@@ -33,7 +35,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
         <div className="relative mx-auto grid max-w-5xl gap-7 px-4 pb-10 pt-8 sm:gap-8 sm:pb-14 sm:pt-14 md:grid-cols-[1.2fr_1fr] md:items-center">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-sky">
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-coral" /> A new challenge every two hours
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-coral" /> A new challenge {intervalLabel()}
             </p>
             <h1 className="mt-4 text-[2.5rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
               How well do you know the <span className="text-coral">world?</span>
@@ -93,6 +95,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
       </section>
 
       <div className="mx-auto max-w-5xl space-y-9 px-4 py-8 sm:space-y-10 sm:py-10">
+        {missed.length > 0 && (
+          <Link
+            href="/catch-up"
+            className="flex items-center gap-4 rounded-2xl border border-coral/30 bg-white p-4 shadow-sm transition hover:border-coral sm:p-5"
+          >
+            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-coral font-display text-xl font-extrabold text-navy">
+              {missed.length > 99 ? "99+" : missed.length}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-bold">
+                You missed {missed.length === 1 ? "a quiz" : `${missed.length} quizzes`}
+              </span>
+              <span className="block text-sm text-muted">They&apos;re saved for you. Catch up and they still count towards your stats.</span>
+            </span>
+            <span aria-hidden className="text-2xl text-coral">›</span>
+          </Link>
+        )}
+
         <NotificationPrompt vapidKey={vapidPublicKey()} placement="home" signedIn={!!user} />
 
         <section aria-labelledby="topics-h">

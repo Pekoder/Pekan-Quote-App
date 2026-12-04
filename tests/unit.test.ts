@@ -114,3 +114,65 @@ describe("analytics", () => {
     expect(sanitizeProps("quiz_viewed", { quiz_id: "q", email: "x@y.z", source: "push" })).toEqual({ quiz_id: "q", source: "push" });
   });
 });
+
+describe("release interval", () => {
+  it("defaults to five hours and rejects nonsense", async () => {
+    const { parseIntervalHours } = await import("@/lib/config");
+    expect(parseIntervalHours(undefined)).toBe(5);
+    expect(parseIntervalHours("3")).toBe(3);
+    expect(parseIntervalHours("0")).toBe(5);
+    expect(parseIntervalHours("abc")).toBe(5);
+  });
+});
+
+describe("Open Trivia DB client", async () => {
+  const { fetchQuestions, parseResults } = await import("@/lib/sourcing/opentdb");
+  const enc = encodeURIComponent;
+  const raw = (q: string, correct: string, wrong: string[], extra: Record<string, string> = {}) => ({
+    type: enc(extra.type ?? "multiple"),
+    difficulty: enc(extra.difficulty ?? "easy"),
+    category: enc("Geography"),
+    question: enc(q),
+    correct_answer: enc(correct),
+    incorrect_answers: wrong.map(enc),
+  });
+
+  it("decodes url3986 text and drops unusable questions", () => {
+    const out = parseResults([
+      raw("What's the capital of Côte d'Ivoire?", "Yamoussoukro", ["Abidjan", "Bouaké", "San-Pédro"]),
+      raw("True or false?", "True", ["False"], { type: "boolean" }),
+      raw("Duplicate options?", "Paris", ["paris", "Lyon"]),
+      raw("", "x", ["y"]),
+    ]);
+    expect(out).toEqual([
+      {
+        prompt: "What's the capital of Côte d'Ivoire?",
+        correct: "Yamoussoukro",
+        incorrect: ["Abidjan", "Bouaké", "San-Pédro"],
+        difficulty: "easy",
+        category: "Geography",
+      },
+    ]);
+  });
+
+  it("maps API response codes to outcomes", async () => {
+    const reply = (body: unknown, status = 200) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+    expect(await fetchQuestions({ amount: 5 }, reply({ response_code: 4, results: [] }))).toMatchObject({ ok: false, reason: "token_empty" });
+    expect(await fetchQuestions({ amount: 5 }, reply({ response_code: 5 }))).toMatchObject({ ok: false, reason: "rate_limited" });
+    expect(await fetchQuestions({ amount: 5 }, reply({}, 429))).toMatchObject({ ok: false, reason: "rate_limited" });
+    expect(await fetchQuestions({ amount: 5 }, reply({}, 503))).toMatchObject({ ok: false, reason: "error" });
+    const ok = await fetchQuestions({ amount: 5 }, reply({ response_code: 0, results: [raw("Q?", "A", ["B", "C", "D"])] }));
+    expect(ok).toMatchObject({ ok: true, questions: [{ prompt: "Q?", correct: "A" }] });
+  });
+
+  it("asks for multiple-choice questions in a category with the session token", async () => {
+    let url = "";
+    const spy = (async (u: string) => {
+      url = u;
+      return new Response(JSON.stringify({ response_code: 1 }));
+    }) as unknown as typeof fetch;
+    await fetchQuestions({ amount: 10, category: 22, token: "tok" }, spy);
+    const params = new URL(url).searchParams;
+    expect(Object.fromEntries(params)).toEqual({ amount: "10", type: "multiple", encode: "url3986", category: "22", token: "tok" });
+  });
+});

@@ -5,7 +5,11 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LocalTime } from "@/components/LocalTime";
 import { query, queryOne } from "@/lib/db";
 import { slotStart, upcomingSlots } from "@/lib/schedule";
-import { SLOT_HOURS } from "@/lib/config";
+import { AUTO_POOL_TARGET, AUTO_SOURCING, SLOT_HOURS } from "@/lib/config";
+import { ensureRuntimeSchema } from "@/lib/schema";
+import { enrichmentEnabled } from "@/lib/sourcing/enrich";
+
+const SOURCE_LABEL: Record<string, string> = { manual: "Written by admin", opentdb: "Open Trivia DB", bank: "Question bank", recycled: "Encore" };
 
 const FILTERS = ["all", "draft", "in_review", "approved", "published", "retired"] as const;
 
@@ -14,6 +18,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const filter = (FILTERS as readonly string[]).includes(status) ? status : "all";
   const current = slotStart();
   const slots = upcomingSlots(12);
+  await ensureRuntimeSchema();
 
   const [stats, currentSlot, assigned, quizzes, pool] = await Promise.all([
     queryOne<{ users: number; subs: number; opted_users: number; started: number; completed: number }>(
@@ -31,8 +36,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       `SELECT s.scheduled_at, s.quiz_id, q.title FROM release_slots s JOIN quizzes q ON q.id = s.quiz_id
         WHERE s.status = 'pending' AND s.scheduled_at > now()`,
     ),
-    query<{ id: string; title: string; topic: string; status: string; updated_at: Date; published_at: Date | null; scheduled_at: Date | null; n: number }>(
-      `SELECT q.id, q.title, q.topic, q.status, q.updated_at, q.published_at, q.scheduled_at,
+    query<{ id: string; title: string; topic: string; status: string; source: string; updated_at: Date; published_at: Date | null; scheduled_at: Date | null; n: number }>(
+      `SELECT q.id, q.title, q.topic, q.status, q.source, q.updated_at, q.published_at, q.scheduled_at,
               (SELECT count(*)::int FROM questions WHERE quiz_id = q.id) AS n
          FROM quizzes q ${filter === "all" ? "" : "WHERE q.status = $1"}
         ORDER BY CASE q.status WHEN 'in_review' THEN 0 WHEN 'draft' THEN 1 WHEN 'approved' THEN 2 WHEN 'published' THEN 3 ELSE 4 END,
@@ -81,7 +86,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <div className="card">
           <h2 className="text-lg font-bold">Current slot</h2>
           <p className="mt-1 text-sm text-muted">
-            Started <LocalTime iso={current.toISOString()} /> · slots run every {SLOT_HOURS} hours on even UTC hours
+            Started <LocalTime iso={current.toISOString()} /> · a new slot every {SLOT_HOURS} hours (UTC)
           </p>
           <div className="mt-3 flex items-center gap-2">
             <StatusBadge status={currentSlot?.status ?? "pending"} />
@@ -92,15 +97,25 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               {currentSlot.last_error} (retried {currentSlot.retry_count}×)
             </p>
           )}
-          <p className={`mt-4 rounded-lg px-3 py-2 text-sm ${pool!.n < 3 ? "bg-bad-bg text-bad" : "bg-canvas text-muted"}`}>
+          <p className={`mt-4 rounded-lg px-3 py-2 text-sm ${pool!.n === 0 ? "bg-bad-bg text-bad" : "bg-canvas text-muted"}`}>
             <strong>{pool!.n}</strong> approved quiz{pool!.n === 1 ? "" : "zes"} ready — covers about {hoursCovered} hours of releases.
-            {pool!.n < 3 && " Approve more quizzes so no slot goes empty."}
           </p>
+          <div className="mt-3 rounded-lg border border-line px-3 py-2 text-sm">
+            <p className="font-semibold">
+              Auto-supply: {AUTO_SOURCING ? <span className="text-good">on</span> : <span className="text-bad">off</span>}
+            </p>
+            <p className="mt-0.5 text-muted">
+              {AUTO_SOURCING
+                ? `Keeps ${AUTO_POOL_TARGET} quizzes in reserve from Open Trivia DB, then the built-in bank, then encores of older quizzes. Quizzes you write and approve always go out first.`
+                : "Set AUTO_SOURCING=true to have the app write quizzes itself. Until then, approve quizzes here so no slot goes empty."}
+              {AUTO_SOURCING && (enrichmentEnabled() ? " Explanations and titles are written by Claude." : " Add ANTHROPIC_API_KEY to have Claude write explanations and titles and screen out doubtful questions.")}
+            </p>
+          </div>
         </div>
 
         <div className="card">
           <h2 className="text-lg font-bold">Upcoming releases</h2>
-          <p className="mt-1 text-sm text-muted">Unassigned slots auto-release the oldest approved quiz. Times shown in your timezone.</p>
+          <p className="mt-1 text-sm text-muted">Unassigned slots auto-release from the pool (admin-written quizzes first). Times shown in your timezone.</p>
           <ol className="mt-3 divide-y divide-line text-sm">
             {slots.map((s) => {
               const a = byTime.get(s.getTime());
@@ -141,6 +156,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Questions</th>
                 <th className="px-4 py-3">Topic</th>
+                <th className="px-4 py-3">Source</th>
                 <th className="px-4 py-3">Release</th>
               </tr>
             </thead>
@@ -153,6 +169,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                   <td className="px-4 py-3"><StatusBadge status={q.status} /></td>
                   <td className="px-4 py-3">{q.n}</td>
                   <td className="px-4 py-3 capitalize">{q.topic}</td>
+                  <td className="px-4 py-3 text-muted">{SOURCE_LABEL[q.source] ?? q.source}</td>
                   <td className="px-4 py-3 text-muted">
                     {q.published_at ? (
                       <LocalTime iso={q.published_at.toISOString()} />
@@ -168,7 +185,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               ))}
               {quizzes.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted">No quizzes here.</td>
+                  <td colSpan={6} className="px-4 py-8 text-center text-muted">No quizzes here.</td>
                 </tr>
               )}
             </tbody>

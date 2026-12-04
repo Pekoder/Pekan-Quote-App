@@ -1,10 +1,11 @@
+import { intervalLabel } from "@/lib/config";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "World Knowledge Quiz",
     short_name: "World Quiz",
-    description: "A new general-knowledge quiz every two hours.",
+    description: `A new general-knowledge quiz ${intervalLabel()}.`,
     start_url: "/?src=pwa",
     scope: "/",
     display: "standalone",

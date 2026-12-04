@@ -4,7 +4,8 @@ import { runJobs } from "@/lib/jobs";
 import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// Sourcing a new quiz (and optionally polishing it with Claude) can take ~30s on top of publishing.
+export const maxDuration = 120;
 
 function authorized(req: Request): boolean {
   const secret = process.env.CRON_SECRET;

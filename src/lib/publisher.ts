@@ -1,6 +1,8 @@
 import type { PoolClient } from "pg";
 import { query, tx } from "./db";
 import { loadQuiz, toQuizInput } from "./quizzes";
+import { SLOT_MS } from "./config";
+import { ensureRuntimeSchema } from "./schema";
 import { slotStart } from "./schedule";
 import { validateQuizForPublish } from "./validation";
 import { log } from "./log";
@@ -15,7 +17,7 @@ export type TickOutcome =
  * Release-slot publisher. Safe to call as often as you like, from any number of
  * processes at once (cron, in-process interval, admin button):
  *
- *  1. Ensures a row exists for the current two-hour UTC slot.
+ *  1. Ensures a row exists for the current release slot (SLOT_HOURS long, UTC).
  *  2. Marks earlier slots that never published as "missed" (we never back-fill
  *     old slots — that would fire a burst of stale notifications).
  *  3. Claims the current slot with FOR UPDATE SKIP LOCKED. If it's still pending,
@@ -25,9 +27,11 @@ export type TickOutcome =
  *     stays pending and is retried on the next tick until the slot ends.
  */
 export async function runSchedulerTick(now: Date = new Date()): Promise<TickOutcome> {
+  await ensureRuntimeSchema();
   const slot = slotStart(now);
   const slotIso = slot.toISOString();
 
+  await dropMisalignedSlots();
   await query("INSERT INTO release_slots (scheduled_at) VALUES ($1) ON CONFLICT (scheduled_at) DO NOTHING", [slot]);
   const missed = await query<{ scheduled_at: Date; quiz_id: string | null }>(
     `UPDATE release_slots SET status = 'missed', quiz_id = NULL, updated_at = now(),
@@ -73,7 +77,27 @@ export async function runSchedulerTick(now: Date = new Date()): Promise<TickOutc
   });
 }
 
-/** The slot's assigned quiz if it's approved and valid, else the oldest valid approved, unassigned quiz. */
+/**
+ * If RELEASE_INTERVAL_HOURS changes, pending slots on the old grid would never come round.
+ * Drop them and return any quizzes pinned to them to the pool.
+ */
+async function dropMisalignedSlots() {
+  const dropped = await query<{ quiz_id: string | null }>(
+    `DELETE FROM release_slots
+      WHERE status = 'pending' AND (extract(epoch FROM scheduled_at) * 1000)::bigint % $1 <> 0
+      RETURNING quiz_id`,
+    [SLOT_MS],
+  );
+  const ids = dropped.map((d) => d.quiz_id).filter(Boolean);
+  if (ids.length) await query("UPDATE quizzes SET scheduled_at = NULL WHERE id = ANY($1::uuid[])", [ids]);
+  if (dropped.length) log.warn("scheduler.realigned_slots", { dropped: dropped.length });
+}
+
+/**
+ * The slot's assigned quiz if it's approved and valid; otherwise the oldest valid approved,
+ * unassigned quiz, with admin-written quizzes ahead of automatic ones (then the API, the
+ * built-in bank and encores).
+ */
 async function pickQuizForSlot(c: PoolClient, assigned: string | null): Promise<string | null> {
   const candidates: string[] = [];
   if (assigned) candidates.push(assigned);
@@ -81,7 +105,8 @@ async function pickQuizForSlot(c: PoolClient, assigned: string | null): Promise<
     `SELECT q.id FROM quizzes q
       WHERE q.status = 'approved'
         AND NOT EXISTS (SELECT 1 FROM release_slots s WHERE s.quiz_id = q.id AND s.status = 'pending')
-      ORDER BY q.approved_at NULLS LAST, q.created_at
+      ORDER BY CASE q.source WHEN 'manual' THEN 0 WHEN 'opentdb' THEN 1 WHEN 'bank' THEN 2 ELSE 3 END,
+               q.approved_at NULLS LAST, q.created_at
       LIMIT 10
       FOR UPDATE SKIP LOCKED`,
   );

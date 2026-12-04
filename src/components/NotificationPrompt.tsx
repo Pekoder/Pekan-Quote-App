@@ -61,7 +61,7 @@ export function NotificationPrompt({ vapidKey, placement, signedIn }: { vapidKey
             </p>
           ) : (
             <p className="mt-1 text-muted">
-              Get one short alert when each new quiz is published — up to every two hours. Turn it off any time in settings.
+              Get one short alert when each new quiz is published — up to one per release. Turn it off any time in settings.
             </p>
           )}
           {error && <p role="alert" className="mt-2 text-sm text-bad">{error}</p>}

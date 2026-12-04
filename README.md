@@ -1,6 +1,6 @@
 # World Knowledge Quiz
 
-A general-knowledge quiz that publishes a new set of questions every two hours, notifies opted-in players with Web Push, and tracks history and streaks. Built to the *World Knowledge Quiz PRD v1.0* (MVP scope).
+A general-knowledge quiz that publishes a new set of questions every 5 hours (configurable), writes its own quizzes from an open trivia API, notifies opted-in players with Web Push, saves every quiz a player misses so they can catch up, and tracks history and streaks. Built to the *World Knowledge Quiz PRD v1.0* (MVP scope).
 
 **Stack:** Next.js 16 (App Router, TypeScript), PostgreSQL (`pg`), Tailwind CSS 4, Web Push (VAPID) and an installable PWA.
 
@@ -29,11 +29,12 @@ Seeding creates the admin account `admin@example.com` with the password `change-
 | Decision | Implemented as |
 | --- | --- |
 | Questions per quiz | 5 by default. Validation allows 5–10 (`QUIZ_MIN/MAX_QUESTIONS`) |
-| Release slots | Fixed even-hour **UTC** boundaries: 00:00, 02:00, 04:00 … |
+| Release slots | Every `RELEASE_INTERVAL_HOURS` (default **5**), aligned to UTC. With 5 hours the clock times shift each day (00:00, 05:00, 10:00, 15:00, 20:00, 01:00 …); 1, 2, 3, 4, 6, 8 or 12 give fixed daily times |
+| Missed quizzes | Nothing expires. **Catch up** (`/catch-up`) lists every quiz released since the player started that they haven't answered, plus questions they got wrong. A first go at a missed quiz still counts as official |
 | Guest play | Yes. A guest cookie tracks attempts, and signing up or in merges them into the account |
 | Retakes | Allowed. Only the **first completed attempt** is official (streaks and stats); later ones are practice |
 | Answer reveal | After final submission, with explanations. Source references stay internal (admins only) |
-| Quiz not ready | Nothing unreviewed is published. The previous quiz stays current and the slot is retried until it ends |
+| Quiz not ready | Can't happen with auto-supply on (see below). With it off, the previous quiz stays current and the slot is retried until it ends |
 | Availability | Every published quiz stays playable in `/quizzes`. The newest one is "current" |
 | Streak rule | A day counts when you complete at least one official quiz that day, in your timezone. The streak is the run of consecutive days ending today, or ending yesterday if you haven't played yet today |
 
@@ -55,10 +56,24 @@ Push fan-out (`processNotificationQueue()` in `src/lib/push.ts`) runs separately
 
 **Triggering the scheduler (pick one):**
 - **Single server:** `ENABLE_INTERNAL_SCHEDULER=true` ticks every 30 seconds inside the Next.js process (`src/instrumentation.ts`).
-- **External cron / serverless:** call `GET /api/cron/tick` with `Authorization: Bearer $CRON_SECRET` every minute.
+- **External cron / serverless:** call `GET /api/cron/tick` with `Authorization: Bearer $CRON_SECRET` every minute. Keep this running: it publishes, sends pushes and sources new quizzes.
 - **Worker process:** `npm run jobs -- --loop`.
 
 Running more than one is safe. `GET /api/health` returns 503 if the current slot hasn't published within 5 minutes, which makes it a good target for uptime alerts.
+
+## Automatic questions
+
+With `AUTO_SOURCING` on (the default), every scheduler run tops up a reserve of `AUTO_POOL_TARGET` (default 3) approved quizzes, one new quiz per run (`src/lib/sourcing/supply.ts`):
+
+1. **Open Trivia DB** (`opentdb.com`, free, no key, CC BY-SA 4.0). Each quiz takes one category in rotation (general, geography, history, science, computers, animals, sports, art, mythology). A session token stored in `app_settings` stops repeats, and any question already in the database is skipped. If the API fails, it is paused for 10 minutes.
+2. **Optional Claude review.** Set `ANTHROPIC_API_KEY` and each new quiz gets a title, a description and a short explanation per question, written by Claude (`claude-opus-5-5`, low effort). Claude also drops questions whose answer looks wrong, outdated or ambiguous. Server-side refusal fallback is on. Without a key, explanations read "The correct answer is …".
+3. **Fallbacks when the reserve is empty:**
+   - First, unused questions from the built-in bank (`src/lib/sourcing/bank.ts`).
+   - Then an **encore** of the quiz shown longest ago, never the live one.
+
+   This way a slot never goes empty, even if the API is down.
+
+Quizzes written by an admin always publish before automatic ones. The admin list shows each quiz's source. The schema additions (`quizzes.source`, `app_settings`) apply themselves on the first scheduler run, so existing deployments need no manual migration.
 
 ## Admin workflow
 

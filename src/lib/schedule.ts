@@ -1,6 +1,6 @@
 import { SLOT_MS } from "./config";
 
-/** Start of the two-hour UTC slot containing `at`. Epoch-aligned, so slots fall on 00:00, 02:00 ... UTC. */
+/** Start of the release slot containing `at` (SLOT_HOURS long, aligned to the Unix epoch in UTC). */
 export function slotStart(at: Date | number = Date.now()): Date {
   const t = typeof at === "number" ? at : at.getTime();
   return new Date(Math.floor(t / SLOT_MS) * SLOT_MS);

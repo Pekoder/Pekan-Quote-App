@@ -5,6 +5,7 @@ import { ShareButton } from "@/components/ShareButton";
 import { Countdown } from "@/components/Countdown";
 import { getAttemptResult } from "@/lib/attempts";
 import { getCurrentUser, getPlayer } from "@/lib/auth";
+import { listMissedQuizzes } from "@/lib/catchup";
 import { siteUrl } from "@/lib/config";
 import { vapidPublicKey } from "@/lib/push";
 import { nextSlot } from "@/lib/schedule";
@@ -24,8 +25,10 @@ function verdict(pct: number) {
 
 export default async function ResultsPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const { attemptId } = await params;
-  const [result, user] = await Promise.all([getAttemptResult(attemptId, await getPlayer()), getCurrentUser()]);
+  const player = await getPlayer();
+  const [result, user, missed] = await Promise.all([getAttemptResult(attemptId, player), getCurrentUser(), listMissedQuizzes(player)]);
   if (!result) notFound();
+  const nextMissed = missed.find((m) => m.id !== result.quizId);
   const pct = Math.round((result.score / result.total) * 100);
   const next = nextSlot();
   const shareText = `I scored ${result.score}/${result.total} on "${result.quizTitle}" in World Knowledge Quiz 🌍 Can you beat me?`;
@@ -59,6 +62,19 @@ export default async function ResultsPage({ params }: { params: Promise<{ attemp
           <ShareButton className="col-span-2 sm:col-span-1" text={shareText} url={`${siteUrl()}/quiz/${result.quizId}?src=share`} />
         </div>
       </section>
+
+      {nextMissed && (
+        <section className="on-dark flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-navy p-4 text-white sm:p-5">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-coral">Catch up · {missed.length} left</p>
+            <p className="mt-1 truncate font-display text-lg font-bold">{nextMissed.title}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Link href="/catch-up" className="btn min-h-11 border border-white/20 px-4 text-sm text-white hover:bg-white/10">All</Link>
+            <Link href={`/quiz/${nextMissed.id}?src=catchup`} className="btn-coral min-h-11 px-4 text-sm">Play next →</Link>
+          </div>
+        </section>
+      )}
 
       <NotificationPrompt vapidKey={vapidPublicKey()} placement="results" signedIn={!!user} />
 
